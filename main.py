@@ -15,6 +15,14 @@ def main():
         N = a[pos]; M = a[pos + 1]; S = a[pos + 2]; pos += 3
         hubs = a[pos:pos + S]; pos += S
         end = pos + 3 * M
+        if S == N or M == 0:
+            # Every node is a hub, or no roads leave the hubs: the
+            # reachable set is exactly the hubs, all at distance 0
+            # (when S == N that is all N nodes). Skip building the
+            # adjacency lists and running Dijkstra entirely.
+            append(f"{N if S == N else S} 0")
+            pos = end
+            continue
         if N * N < M:
             # Dense map: many parallel roads. Keep only the shortest
             # road for each ordered pair (self-loops never help).

@@ -17,7 +17,11 @@
 Multi-source Dijkstra; one-pass C int parsing; packed-int heap entries via
 C _heapq (avoids heapq.py compile); bytearray settled set; count/sum on
 settle with early exit; dense maps (N*N<M) prune parallel roads to the
-shortest per ordered pair first.
+shortest per ordered pair first. Revision after first local grading:
+fast path for S==N (every node a hub) and M==0 (no roads) maps, which
+skip adjacency construction and Dijkstra entirely; re-verified against
+all three public examples, the 30 fuzz cases, and explicit fast-path
+cases (all-hubs with roads, no roads, single node).
 
 ## Local verification
 - ex1-brief, ex2-edges, p1-practice: exact diff match vs kit reference.
