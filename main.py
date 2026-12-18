@@ -1,13 +1,18 @@
 import os
-from heapq import heappop, heappush
+from _heapq import heappop, heappush
 
 
-def solve(data):
-    nums = list(map(int, data.split()))
+def solve():
+    in_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    name = os.listdir(in_dir)[0]
+    with open(os.path.join(in_dir, name), "rb") as fh:
+        nums = list(map(int, fh.read().split()))
     pos = 0
     t = nums[pos]
     pos += 1
-    out_lines = []
+    lines = []
+    INF = 1 << 62
     for _ in range(t):
         n = nums[pos]
         m = nums[pos + 1]
@@ -15,69 +20,45 @@ def solve(data):
         pos += 3
         hubs = nums[pos:pos + s]
         pos += s
-        if s >= n:
+        if s == n or m == 0:
+            # Every node is a hub, or no roads leave the hubs: the answer
+            # is just the hub count at distance 0. Skip the road block.
             pos += 3 * m
-            out_lines.append(str(n) + " 0")
-            continue
-        if m == 0:
-            out_lines.append(str(len(set(hubs))) + " 0")
+            lines.append(str(s) + " 0")
             continue
         adj = [[] for _ in range(n)]
         end = pos + 3 * m
         while pos < end:
-            u = nums[pos]
-            v = nums[pos + 1]
-            w = nums[pos + 2]
+            adj[nums[pos]].append((nums[pos + 1], nums[pos + 2]))
             pos += 3
-            if u != v:
-                adj[u].append((v, w))
-        dist = [-1] * n
+        dist = [INF] * n
         heap = []
         for h in hubs:
-            if dist[h] != 0:
-                dist[h] = 0
-                heappush(heap, h)
+            dist[h] = 0
+            heap.append(h)
+        # heap entries pack (distance, node) as distance * 8192 + node;
+        # hub entries are just the node since their distance is 0.
         count = 0
         total = 0
-        settled = bytearray(n)
         while heap:
-            key = heappop(heap)
-            node = key & 8191
-            d = key >> 13
-            if settled[node] or d != dist[node]:
+            packed = heappop(heap)
+            d, u = divmod(packed, 8192)
+            if d != dist[u]:
                 continue
-            settled[node] = 1
             count += 1
             total += d
             if count == n:
                 break
-            for v, w in adj[node]:
-                if settled[v]:
-                    continue
+            for v, w in adj[u]:
                 nd = d + w
-                dv = dist[v]
-                if dv < 0 or nd < dv:
+                if nd < dist[v]:
                     dist[v] = nd
-                    heappush(heap, (nd << 13) | v)
-        out_lines.append(str(count) + " " + str(total))
-    return "\n".join(out_lines) + "\n"
-
-
-def main():
-    in_dir = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+                    heappush(heap, nd * 8192 + v)
+        lines.append(str(count) + " " + str(total))
     os.makedirs(out_dir, exist_ok=True)
-    for name in os.listdir(in_dir):
-        if not name.endswith(".in"):
-            continue
-        with open(os.path.join(in_dir, name), "rb") as fh:
-            data = fh.read()
-        result = solve(data)
-        target = os.path.join(out_dir, name[:-3] + ".out")
-        with open(target, "w", encoding="utf-8") as fh:
-            fh.write(result)
-        os.chmod(target, 0o644)
+    out_name = name[:-3] + ".out" if name.endswith(".in") else name + ".out"
+    with open(os.path.join(out_dir, out_name), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
 
 
-if __name__ == "__main__":
-    main()
+solve()
